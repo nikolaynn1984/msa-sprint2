@@ -1,0 +1,37 @@
+@startuml
+!theme plain
+title Hotelio — целевая архитектура (после выделения bookings)
+
+actor Клиент as client
+
+node "Docker: hotelio-net" as net {
+
+  node "Gateway / Reverse Proxy" as gw
+
+  node "hotelio-monolith\n(Spring Boot)" as mono {
+    package "Остающиеся домены" {
+      [Users]
+      [Hotels]
+      [Promos]
+      [Reviews]
+    }
+  }
+
+  node "booking-service\n(порт 9090)" as bs {
+    [Bookings API]
+  }
+
+  database "DB booking-service\n(отдельная схема/БД)" as bsdb
+  database "DB монолита\n(users, hotels, promos, reviews)" as db
+  queue "Kafka" as kafka
+
+  client --> gw : HTTP
+  gw --> mono : /api/users/*\n/api/hotels/*\n/api/promos/*\n/api/reviews/*
+  gw --> bs : /api/bookings/*
+
+  bs --> db : чтение users / hotels
+  bs --> bsdb : свои данные
+  bs --> kafka : события BookingCreated / BookingConfirmed
+}
+
+@enduml

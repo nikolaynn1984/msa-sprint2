@@ -1,0 +1,35 @@
+@startuml
+!theme plain
+title Hotelio — архитектура монолита (как есть)
+
+actor Клиент as client
+
+node "Docker: hotelio-net" as net {
+  node "hotelio-monolith\n(Spring Boot, JDK 17)" as mono {
+    package "Домены (один процесс)" {
+      [Users]
+      [Hotels]
+      [Bookings]
+      [Promos]
+      [Reviews]
+    }
+    note bottom of Bookings
+      Внутренние вызовы между доменами —
+      методами одного приложения
+    end note
+  }
+
+  database "PostgreSQL 15\n(hotelio-db)\nvolume: monolith-db-data" as db
+  queue "Kafka\ncp-kafka:7.2.1" as kafka
+  node "Zookeeper\ncp-zookeeper:7.2.1" as zk
+}
+
+client --> mono : HTTP :8084 → 8080
+
+mono --> db : JDBC (одна БД на все домены)
+net .. kafka : подняты compose
+net .. zk   : подняты compose
+kafka ..> mono : не используется монолитом
+zk ..> kafka
+
+@enduml
