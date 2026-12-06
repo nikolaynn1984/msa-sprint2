@@ -33,4 +33,4 @@ tag:
   script:
     - TAG="v$(date +%Y%m%d-%H%M%S)"
     - git tag "$TAG"
-    - echo "Создан тег $TAG (в реальном окружении: git push origin $TAG)"
+    - 'echo "Создан тег $TAG (в реальном окружении: git push origin $TAG)"'
