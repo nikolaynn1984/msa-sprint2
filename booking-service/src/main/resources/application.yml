@@ -1,0 +1,27 @@
+server:
+  port: 8085
+
+grpc:
+  server:
+    port: 9090
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/bookings}
+    username: ${SPRING_DATASOURCE_USERNAME:hotelio}
+    password: ${SPRING_DATASOURCE_PASSWORD:hotelio}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+monolith:
+  base-url: ${MONOLITH_BASE_URL:http://localhost:8084}
+
+booking:
+  base-price: ${BOOKING_BASE_PRICE:100.0}
+  kafka:
+    topic: ${BOOKING_KAFKA_TOPIC:booking-created}
+
+spring.kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
