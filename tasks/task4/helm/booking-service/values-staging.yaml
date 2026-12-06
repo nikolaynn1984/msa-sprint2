@@ -1,0 +1,20 @@
+# Staging: 1 реплика, свежий образ, фича-флаг включён
+replicaCount: 1
+
+image:
+  name: booking-service
+  tag: latest
+  pullPolicy: Never
+
+featureX:
+  enabled: true
+
+env: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi

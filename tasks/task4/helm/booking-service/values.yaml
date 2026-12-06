@@ -3,16 +3,38 @@ replicaCount: 1
 image:
   name: booking-service
   tag: latest
-  pullPolicy: IfNotPresent
+  pullPolicy: Never   # локальный образ, загруженный через minikube image load
 
 service:
   type: ClusterIP
   port: 80
   targetPort: 8080
 
+# Фича-флаг: превращается в env ENABLE_FEATURE_X
+featureX:
+  enabled: false
+
+# Дополнительные переменные окружения: список {name, value}
+env: []
+
 resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
 
 livenessProbe:
+  httpGet:
+    path: /ping
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10
 
 readinessProbe:
-
+  httpGet:
+    path: /ping
+    port: 8080
+  initialDelaySeconds: 3
+  periodSeconds: 5
