@@ -3,29 +3,35 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { buildSubgraphSchema } from '@apollo/subgraph';
 import gql from 'graphql-tag';
 
+const MONOLITH_URL = process.env.MONOLITH_URL || 'http://monolith:8080';
+
 const typeDefs = gql`
   type Booking @key(fields: "id") {
     id: ID!
     userId: String!
     hotelId: String!
     promoCode: String
-    discountPercent: Int
+    discountPercent: Float!   # после @override резолвится в promocode-subgraph
   }
 
   type Query {
-    bookingsByUser(userId: String!): [Booking]
+    bookingsByUser(userId: String!): [Booking!]!
   }
-
 `;
 
 const resolvers = {
   Query: {
     bookingsByUser: async (_, { userId }, { req }) => {
-		// TODO: Реальный вызов к grpc booking-сервису или заглушка + ACL
+      const uid = req.headers['userid'];
+      if (!uid || uid !== userId) return [];
+
+      const res = await fetch(
+        `${MONOLITH_URL}/api/bookings?userId=${encodeURIComponent(userId)}`
+      );
+      if (!res.ok) return [];
+      const list = await res.json();
+      return list.map((b) => ({ ...b, discountPercent: b.discountPercent ?? 0 }));
     },
-  },
-  Booking: {
-	  // TODO: Реальный вызов к grpc booking-сервису или заглушка + ACL
   },
 };
 

@@ -1,0 +1,1 @@
+{"query":"query { validatePromoCode(code: \"TESTCODE1\") { isValid originalDiscount finalDiscount description } activePromoCodes { description finalDiscount } }"}
