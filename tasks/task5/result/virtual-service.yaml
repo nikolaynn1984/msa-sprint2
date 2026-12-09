@@ -1,0 +1,55 @@
+# Canary 90/10 + retries. Два объекта: один привязан к ingress-gateway
+# (внешний трафик), второй обслуживает трафик внутри меша (check-dns.sh и др.).
+# Имя маршрута booking-canary используется EnvoyFilter'ом для feature flag.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: booking-gateway
+  namespace: default
+spec:
+  hosts: ["*"]
+  gateways: ["booking-gateway"]
+  http:
+    - name: booking-canary
+      timeout: 10s
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: "5xx,connect-failure,reset"
+      route:
+        - destination:
+            host: booking-service
+            port: { number: 80 }
+            subset: v1
+          weight: 90
+        - destination:
+            host: booking-service
+            port: { number: 80 }
+            subset: v2
+          weight: 10
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: booking-mesh
+  namespace: default
+spec:
+  hosts: ["booking-service"]
+  http:
+    - name: booking-canary
+      timeout: 10s
+      retries:
+        attempts: 3
+        perTryTimeout: 2s
+        retryOn: "5xx,connect-failure,reset"
+      route:
+        - destination:
+            host: booking-service
+            port: { number: 80 }
+            subset: v1
+          weight: 90
+        - destination:
+            host: booking-service
+            port: { number: 80 }
+            subset: v2
+          weight: 10

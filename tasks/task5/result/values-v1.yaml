@@ -1,0 +1,44 @@
+replicaCount: 2
+
+image:
+  name: booking-service
+  tag: "2.0.0"
+  pullPolicy: Never
+
+appName: booking-service
+version: v1
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+featureX:
+  enabled: false
+
+env:
+  - name: VERSION
+    value: v1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+livenessProbe:
+  httpGet:
+    path: /ping
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /ping
+    port: 8080
+  initialDelaySeconds: 3
+  periodSeconds: 5

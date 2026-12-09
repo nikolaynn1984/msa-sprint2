@@ -1,0 +1,42 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: booking-feature-flag
+  namespace: istio-system
+spec:
+  workloadSelector:
+    labels:
+      istio: ingressgateway
+  configPatches:
+    - applyTo: HTTP_ROUTE
+      match:
+        context: GATEWAY
+        routeConfiguration:
+          name: http.8080
+      patch:
+        operation: INSERT_FIRST
+        value:
+          name: booking-feature-v2
+          match:
+            prefix: "/"
+            headers:
+              - name: X-Feature-Enabled
+                exactMatch: "true"
+          route:
+            cluster: outbound|80|v2|booking-service.default.svc.cluster.local
+    - applyTo: HTTP_ROUTE
+      match:
+        context: SIDECAR_OUTBOUND
+        routeConfiguration:
+          portNumber: 8080
+      patch:
+        operation: INSERT_FIRST
+        value:
+          name: booking-feature-v2-sidecar
+          match:
+            prefix: "/"
+            headers:
+              - name: X-Feature-Enabled
+                exactMatch: "true"
+          route:
+            cluster: outbound|80|v2|booking-service.default.svc.cluster.local

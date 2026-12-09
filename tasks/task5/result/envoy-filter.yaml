@@ -1,0 +1,50 @@
+# Feature flag: запросы с заголовком X-Feature-Enabled: true уходят в subset v2.
+# Маршрут вставляется первым (INSERT_FIRST) перед канареечным маршрутом
+# booking-canary — первое совпадение в цепочке маршрутов Envoy выигрывает.
+# Два патча: для внешнего трафика (ingress-gateway) и для внутреннего (sidecar).
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: booking-feature-flag
+  namespace: istio-system
+spec:
+  workloadSelector:
+    labels:
+      istio: ingressgateway
+  configPatches:
+    - applyTo: HTTP_ROUTE
+      match:
+        context: GATEWAY
+        routeConfiguration:
+          portNumber: 80
+        route:
+          name: booking-canary
+      patch:
+        operation: INSERT_FIRST
+        value:
+          name: booking-feature-v2
+          match:
+            headers:
+              - name: X-Feature-Enabled
+                stringMatch:
+                  exact: "true"
+          route:
+            cluster: outbound|80|v2|booking-service.default.svc.cluster.local
+    - applyTo: HTTP_ROUTE
+      match:
+        context: SIDECAR_OUTBOUND
+        routeConfiguration:
+          portNumber: 80
+        route:
+          name: booking-canary
+      patch:
+        operation: INSERT_FIRST
+        value:
+          name: booking-feature-v2
+          match:
+            headers:
+              - name: X-Feature-Enabled
+                stringMatch:
+                  exact: "true"
+          route:
+            cluster: outbound|80|v2|booking-service.default.svc.cluster.local
